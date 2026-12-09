@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Camera, ChevronDown, FileDown, FileText, Mail, MapPin, Pencil, ShieldCheck, StickyNote, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, ChevronDown, FileDown, FileText, Mail, MapPin, Pencil, QrCode, ShieldCheck, StickyNote, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { CopyCode } from "@/components/CopyCode";
 import { Button, Card, Input, Spinner } from "@/components/ui";
@@ -1397,6 +1397,11 @@ function TicketPanel({
             Gilt {t.ticket.from} → {t.ticket.to}
           </div>
         )
+      )}
+      {tickets.length > 0 && (
+        <Link href={`/reisen/${t.id}/ticket`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary">
+          <QrCode className="h-3.5 w-3.5" /> Ticket vorzeigen
+        </Link>
       )}
       {outside.length > 0 && (
         <div className="mt-0.5 text-xs font-medium text-warning">

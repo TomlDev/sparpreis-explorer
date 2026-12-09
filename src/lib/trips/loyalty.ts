@@ -37,6 +37,8 @@ export interface BahnCard {
   /** Cancelled = won't renew; still valid until validUntil. */
   cancelled: boolean;
   receivedAt: string;
+  /** Screenshot of the card's code (from DB Navigator), shown with the ticket at a check – file in uploads/bahncard/. */
+  codeImage?: string | null;
 }
 
 const addDays = (day: string, n: number) => {
@@ -141,6 +143,13 @@ export function updateBahnCard(id: string, patch: Partial<Pick<BahnCard, "validU
     if (patch.validUntil && patch.cancelBy === undefined) next.cancelBy = addDays(patch.validUntil, -42);
     return next;
   });
+  setSetting("bahncards", list);
+  return list;
+}
+
+/** Keep (or drop, with null) the screenshot of a card's code. */
+export function setBahnCardCode(id: string, file: string | null): BahnCard[] {
+  const list = getBahnCards().map((c) => (c.id === id ? { ...c, codeImage: file } : c));
   setSetting("bahncards", list);
   return list;
 }

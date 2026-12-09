@@ -262,6 +262,12 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   verschlüsselt auf dem Server. Hat jemand anderes gebucht (Buchung nicht in deinem Konto),
   zeigt die App die Wege ohne eigenes Konto: Auftragssuche auf bahn.de mit Auftragsnummer und
   deinem Nachnamen, das Formular per Post oder den Antrag im Konto der buchenden Person.
+- **Ticket vorzeigen:** Bei jedem offenen Ticket (Knopf mit QR-Symbol), in der Fahrt und am
+  Reisetag in der Heute-Leiste öffnet sich eine Vorzeige-Seite: der Aztec-Code aus dem
+  Ticket-PDF groß auf Weiß (auch im Dunkelmodus, Bildschirm bleibt an), Strecke, Tarif,
+  Auftrag – und bei einem offenen Ticket der Nachweis, dass die DB die Zugbindung aufgehoben
+  hat. Ein Tipp auf **BahnCard** zeigt die BahnCard: einmal unter „BahnCard & BahnBonus“
+  einen Screenshot des Codes aus DB Navigator hinterlegen.
 - **Servicecenter anrufen:** Bei jedem Antrag steht die Nummer des Servicecenters
   Fahrgastrechte (030 586020920, antippen zum Anrufen) samt Fallnummer zum Bereithalten.
 - **Formular per E-Mail:** Das ausgefüllte, unterschriebene Formular erscheint nach dem Erstellen

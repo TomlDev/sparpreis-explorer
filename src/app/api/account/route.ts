@@ -15,7 +15,9 @@ function view(req: Request) {
   const active = activeBahnCard();
   return {
     bahncards: getBahnCards().map((c) => ({ ...c, number: mask(c.number) })),
-    activeBahnCard: active ? { id: active.id, product: active.product, code: `BC${/BahnCard (\d+)/.exec(active.product)?.[1] ?? ""}` } : null,
+    activeBahnCard: active
+      ? { id: active.id, product: active.product, code: `BC${/BahnCard (\d+)/.exec(active.product)?.[1] ?? ""}`, number: mask(active.number), validUntil: active.validUntil, hasCode: !!active.codeImage }
+      : null,
     prefsBahncard: getPreferences().bahncard,
     points: getPoints(),
     promos: getPromos(),
@@ -55,6 +57,8 @@ export async function POST(req: Request) {
     }
     case "rotateCalendar":
       calendarToken(true);
+      break;
+    case "refresh":
       break;
     default:
       return NextResponse.json({ error: "unknown action" }, { status: 400 });

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Camera, Check, ChevronRight, ShieldCheck, TrainFront } from "lucide-react";
+import { Camera, Check, ChevronRight, QrCode, ShieldCheck, TrainFront } from "lucide-react";
 import type { TripRow } from "@/db/schema";
 import { Button, Spinner, buttonClass } from "@/components/ui";
 import { formatTime } from "@/lib/time";
@@ -236,6 +236,10 @@ export function TodayBanner() {
               <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-6 sm:pl-0">
                 {phase !== "after" ? (
                   <>
+                    {/* barcode + BahnCard for the conductor; a replacement journey shows the original ticket */}
+                    <Link href={`/reisen/${t.movedFrom ?? t.id}/ticket`} className={buttonClass("outline", "sm")} title="Ticket und BahnCard vorzeigen">
+                      <QrCode className="h-4 w-4" /> Ticket
+                    </Link>
                     <Button
                       size="sm"
                       variant="outline"

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, FileUp, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Plus, QrCode } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { CopyCode } from "@/components/CopyCode";
 import { Toast } from "@/components/Toast";
@@ -626,7 +626,8 @@ function OpenTickets() {
     const d = days(until);
     const p = worth(x);
     return (
-      <Link key={x.id} href={`/reisen/${x.id}`} className="block py-1.5 hover:bg-muted/40">
+      <div key={x.id} className="flex items-center gap-2">
+      <Link href={`/reisen/${x.id}`} className="block min-w-0 flex-1 py-1.5 hover:bg-muted/40">
         <span className="flex items-baseline gap-3">
           <span className="min-w-0 flex-1">{place(x.ticket?.from, x.originName)} → {place(x.ticket?.to, x.destName)}</span>
           {p != null && <span className="tabular-nums">{formatEuro(p)}</span>}
@@ -639,6 +640,16 @@ function OpenTickets() {
           {x.orderNumber ? ` · Auftrag ${x.orderNumber}` : ""}
         </span>
       </Link>
+      {/* in the train: barcode (and BahnCard) straight away */}
+      <Link
+        href={`/reisen/${x.id}/ticket`}
+        aria-label="Ticket vorzeigen"
+        title="Ticket vorzeigen"
+        className="shrink-0 rounded-lg border border-border p-2 text-primary hover:bg-muted"
+      >
+        <QrCode className="h-5 w-5" />
+      </Link>
+      </div>
     );
   };
   return (

@@ -26,10 +26,11 @@ interface BahnCard {
   cancelBy: string | null;
   confirmed: boolean;
   cancelled: boolean;
+  codeImage?: string | null;
 }
 export interface Account {
   bahncards: BahnCard[];
-  activeBahnCard: { id: string; product: string; code: string } | null;
+  activeBahnCard: { id: string; product: string; code: string; number: string | null; validUntil: string | null; hasCode: boolean } | null;
   prefsBahncard: string | null;
   points: { asOf: string; praemien: number; status: number; expiring: { date: string; points: number } | null } | null;
   promos: { subject: string; receivedAt: string; deadline: string | null; snippet: string }[];
@@ -169,6 +170,7 @@ function BahnCardsCard({ acc, act, active }: { acc: Account; act: (b: Record<str
               </>
             )}
           </div>
+          <BahnCardCode c={c} onChanged={() => act({ action: "refresh" })} />
           {!c.confirmed && (
             <p className="text-xs text-warning">
               Die DB-Mails nennen kein Enddatum. Angenommen sind die üblichen Bedingungen: 1 Jahr gültig, verlängert sich
@@ -225,6 +227,68 @@ function BahnCardsCard({ acc, act, active }: { acc: Account; act: (b: Record<str
         </div>
       )}
     </Card>
+  );
+}
+
+/** Screenshot of the card's code from DB Navigator – shown with the ticket at a check ("Ticket vorzeigen"). */
+function BahnCardCode({ c, onChanged }: { c: BahnCard; onChanged: () => void }) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  const [err, setErr] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  async function upload(f: File) {
+    setBusy(true);
+    setErr(null);
+    const fd = new FormData();
+    fd.append("id", c.id);
+    fd.append("file", f);
+    const r = await fetch("/api/account/bahncard-code", { method: "POST", body: fd }).catch(() => null);
+    if (!r?.ok) setErr((await r?.json().catch(() => null))?.error ?? "Hochladen fehlgeschlagen");
+    setBusy(false);
+    onChanged();
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <input
+        ref={ref}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) upload(f);
+        }}
+      />
+      {c.codeImage ? (
+        <>
+          <a href={`/api/account/bahncard-code?id=${c.id}`} target="_blank" rel="noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/account/bahncard-code?id=${c.id}&v=${encodeURIComponent(c.codeImage)}`} alt="BahnCard-Code" className="h-12 w-12 rounded border border-border bg-white object-contain" />
+          </a>
+          <span className="text-success">Code für die Kontrolle hinterlegt</span>
+          <button type="button" className="text-primary underline" disabled={busy} onClick={() => ref.current?.click()}>
+            ersetzen
+          </button>
+          <button
+            type="button"
+            className="text-muted-foreground underline"
+            onClick={async () => {
+              if (!confirm("Code-Bild entfernen?")) return;
+              await fetch(`/api/account/bahncard-code?id=${c.id}`, { method: "DELETE" }).catch(() => {});
+              onChanged();
+            }}
+          >
+            entfernen
+          </button>
+        </>
+      ) : (
+        <button type="button" className="rounded-lg border border-primary px-2 py-1 font-medium text-primary" disabled={busy} onClick={() => ref.current?.click()}>
+          {busy ? "lädt …" : "Code für die Kontrolle hinterlegen"}
+        </button>
+      )}
+      {!c.codeImage && <span className="text-muted-foreground">Screenshot der BahnCard aus DB Navigator – erscheint dann bei „Ticket vorzeigen“.</span>}
+      {err && <span className="text-danger">{err}</span>}
+    </div>
   );
 }
 
