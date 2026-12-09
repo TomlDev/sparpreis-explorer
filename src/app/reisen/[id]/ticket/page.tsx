@@ -110,7 +110,7 @@ export default function ShowTicket() {
           <div className="flex w-full flex-col items-center gap-2">
             {card.hasCode ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/account/bahncard-code?id=${card.id}`} alt="BahnCard" className="max-h-[70dvh] w-full rounded-xl object-contain" />
+              <img src={`/api/account/bahncard-code?id=${card.id}`} alt="BahnCard" className="max-h-[70dvh] w-[min(86vw,22rem)] object-contain" />
             ) : (
               <div className="w-full rounded-xl border border-neutral-300 p-4 text-sm">
                 Noch kein Code hinterlegt. Unter „Reisen“ → „BahnCard &amp; BahnBonus“ einen Screenshot der BahnCard aus DB Navigator

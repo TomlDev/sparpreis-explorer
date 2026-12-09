@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { ensureReady } from "@/lib/bootstrap";
+import { cropToCode } from "@/lib/trips/codeCrop";
 import { activeBahnCard, getBahnCards, setBahnCardCode } from "@/lib/trips/loyalty";
 import { uploadsDir } from "@/lib/trips/repo";
 
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   });
 }
 
-/** form: id, file (screenshot of the code in DB Navigator). */
+/** form: id, file (screenshot of the code in DB Navigator) – kept cut to the code when one is found. */
 export async function POST(req: Request) {
   ensureReady();
   const fd = await req.formData().catch(() => null);
@@ -31,15 +32,18 @@ export async function POST(req: Request) {
   const f = fd?.get("file");
   const c = typeof id === "string" ? cardOf(id) : null;
   if (!c || !(f instanceof File)) return NextResponse.json({ error: "BahnCard oder Bild fehlt" }, { status: 400 });
-  const ext = EXT[f.type];
-  if (!ext) return NextResponse.json({ error: "Bitte einen Screenshot (PNG oder JPG)" }, { status: 400 });
+  if (!EXT[f.type]) return NextResponse.json({ error: "Bitte einen Screenshot (PNG oder JPG)" }, { status: 400 });
   if (f.size > 10 * 1024 * 1024) return NextResponse.json({ error: "Bild zu groß (max. 10 MB)" }, { status: 413 });
+  const raw = Buffer.from(await f.arrayBuffer());
+  // only the code (no name, no status bar) – the whole screenshot when none is found
+  const cut = await cropToCode(raw).catch(() => null);
+  const ext = cut ? "png" : EXT[f.type];
   fs.mkdirSync(dir(), { recursive: true });
   const name = `${c.id}.${ext}`;
   for (const old of Object.values(EXT)) if (old !== ext) fs.rmSync(path.join(dir(), `${c.id}.${old}`), { force: true });
-  fs.writeFileSync(path.join(dir(), name), Buffer.from(await f.arrayBuffer()));
+  fs.writeFileSync(path.join(dir(), name), cut ?? raw);
   setBahnCardCode(c.id, name);
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, cropped: !!cut });
 }
 
 export async function DELETE(req: Request) {

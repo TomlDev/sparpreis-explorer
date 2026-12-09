@@ -242,7 +242,9 @@ function BahnCardCode({ c, onChanged }: { c: BahnCard; onChanged: () => void }) 
     fd.append("id", c.id);
     fd.append("file", f);
     const r = await fetch("/api/account/bahncard-code", { method: "POST", body: fd }).catch(() => null);
-    if (!r?.ok) setErr((await r?.json().catch(() => null))?.error ?? "Hochladen fehlgeschlagen");
+    const d = await r?.json().catch(() => null);
+    if (!r?.ok) setErr(d?.error ?? "Hochladen fehlgeschlagen");
+    else if (d?.cropped === false) setErr("Im Bild keinen Code gefunden – es wird ganz gezeigt.");
     setBusy(false);
     onChanged();
   }

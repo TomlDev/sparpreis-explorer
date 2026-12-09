@@ -267,7 +267,8 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   Ticket-PDF groß auf Weiß (auch im Dunkelmodus, Bildschirm bleibt an), Strecke, Tarif,
   Auftrag – und bei einem offenen Ticket der Nachweis, dass die DB die Zugbindung aufgehoben
   hat. Ein Tipp auf **BahnCard** zeigt die BahnCard: einmal unter „BahnCard & BahnBonus“
-  einen Screenshot des Codes aus DB Navigator hinterlegen.
+  einen Screenshot des Codes aus DB Navigator hinterlegen – er wird automatisch auf den Code
+  zugeschnitten (Statusleiste, Name und Kartennummer fallen weg).
 - **Servicecenter anrufen:** Bei jedem Antrag steht die Nummer des Servicecenters
   Fahrgastrechte (030 586020920, antippen zum Anrufen) samt Fallnummer zum Bereithalten.
 - **Formular per E-Mail:** Das ausgefüllte, unterschriebene Formular erscheint nach dem Erstellen
