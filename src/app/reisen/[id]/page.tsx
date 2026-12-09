@@ -10,6 +10,7 @@ import { Button, Card, Input, Spinner } from "@/components/ui";
 import { EventDialog } from "@/components/trips/EventDialog";
 import { ForecastCard } from "@/components/trips/ForecastCard";
 import { TripTimeline } from "@/components/trips/TripTimeline";
+import { FGR_PHONE, FGR_PHONE_TEL } from "@/lib/trips/dbContact";
 import { STATUS, legColor, legLabel, mapsLink, uploadFiles } from "@/components/trips/tripUi";
 import type { AttachmentRow, ClaimRow, TripEventRow, TripRow } from "@/db/schema";
 import { berlinDay, berlinToIso, formatTime, todayLocal } from "@/lib/time";
@@ -2054,8 +2055,20 @@ function ClaimContact({ c, save }: { c: ClaimRow; save: (body: Record<string, un
   const [open, setOpen] = React.useState(false);
   const [f, setF] = React.useState({ channel: "phone", text: "", day: todayLocal() });
   const [busy, setBusy] = React.useState(false);
+  // to call about this claim: the number, and the case id to give
+  const phone = (
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+      Servicecenter Fahrgastrechte:
+      <a href={`tel:${FGR_PHONE_TEL}`} className="font-medium text-primary underline-offset-2 hover:underline">
+        {FGR_PHONE}
+      </a>
+      {c.caseId && <span>· Fall {c.caseId} bereithalten</span>}
+    </div>
+  );
   if (!open)
     return (
+      <div className="space-y-1.5">
+      {phone}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -2072,9 +2085,11 @@ function ClaimContact({ c, save }: { c: ClaimRow; save: (body: Record<string, un
             ? "📞 Wieder Kontakt gehabt? Eintragen"
             : "📞 Mit der DB Kontakt gehabt? Eintragen"}
       </button>
+      </div>
     );
   return (
     <div className="space-y-2 rounded-xl bg-muted/40 p-2.5">
+      {phone}
       <div className="text-xs text-muted-foreground">
         Kontakt mit der DB zu diesem Antrag – danach steht er auf „In Klärung“, bis ein neuer Bescheid kommt.
       </div>

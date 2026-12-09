@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { TripLeg } from "@/db/schema";
 
 const plan = vi.fn();
@@ -32,6 +32,13 @@ const run = (dep: string, line = "RE2") => ({
 });
 
 describe("Abgebrochen in: Zwischenhalte", () => {
+  // the example trip (17.11.2026) seen from the day after – older trips are looked up differently
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it("normalisiert Linien und Haltnamen", () => {
     expect(lineKey("RE42 (10102)")).toBe("re42");
     expect(lineKey("ICE 278")).toBe("ice278");
