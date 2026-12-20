@@ -4,6 +4,7 @@ import { trips } from "@/db/schema";
 import { getSetting, setSetting } from "@/lib/repo/settings";
 import { todayLocal } from "@/lib/time";
 import { getDbUser, hasDbPassword, setDbAccountStatus, type DbAccountStatus } from "./dbAccount";
+import { fetchMissingTickets } from "./dbTicket";
 import { DbLoginError, withDbSession, type DbDirection, type DbOffer, type DbOrder, type DbOrderDetail } from "./dbBrowser";
 import { updateTrip } from "./repo";
 
@@ -62,7 +63,7 @@ export function applyOrders(
 /** Log in (if needed), read "Meine Reisen" and the details of round trips the app knows. */
 export async function syncDbAccount(): Promise<DbAccountStatus> {
   try {
-    const result = await withDbSession(async ({ orders, getJson }) => {
+    const result = await withDbSession(async ({ orders, getJson, apiBytes }) => {
       const list = orders.auftraege ?? [];
       const known = new Map(
         db.select().from(trips).where(isNotNull(trips.orderNumber)).all().map((t) => [t.orderNumber!, t]),
@@ -76,12 +77,15 @@ export async function syncDbAccount(): Promise<DbAccountStatus> {
         if (both.every((t) => t.ticket?.directionPrice != null)) continue;
         details.set(nr, await getJson<DbOrderDetail>(`/web/api/buchung/auftrag/${encodeURIComponent(nr)}`));
       }
-      return { ...applyOrders(list, details), count: list.length, more: !!orders.hasMoreAuftraege };
+      const applied = applyOrders(list, details);
+      // ticket PDFs the app hasn't got (coming trips, open tickets) – for the ticket page, also offline
+      const tickets = await fetchMissingTickets({ getJson, apiBytes }).catch(() => 0);
+      return { ...applied, tickets, count: list.length, more: !!orders.hasMoreAuftraege };
     });
     return setDbAccountStatus({
       lastRunAt: Date.now(),
       lastOk: true,
-      lastMessage: `${result.count} Buchung(en) im DB-Konto${result.more ? " (nur die neuesten)" : ""}, ${result.updated} Fahrt(en) aktualisiert`,
+      lastMessage: `${result.count} Buchung(en) im DB-Konto${result.more ? " (nur die neuesten)" : ""}, ${result.updated} Fahrt(en) aktualisiert${result.tickets ? `, ${result.tickets} Ticket-PDF(s) geholt` : ""}`,
       unknown: result.unknown,
       updated: result.updated,
     });

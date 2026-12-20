@@ -273,6 +273,11 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   hat. Ein Tipp auf **BahnCard** zeigt die BahnCard: einmal unter „BahnCard & BahnBonus“
   einen Screenshot des Codes aus DB Navigator hinterlegen – er wird automatisch auf den Code
   zugeschnitten (Statusleiste, Name und Kartennummer fallen weg).
+- **Ticket-PDF aus dem DB-Konto:** Fehlt zu einer Fahrt das Ticket-PDF, holt die App es beim
+  täglichen Abgleich selbst aus dem DB-Konto (wie „Ticket herunterladen“ auf bahn.de) – für
+  kommende Fahrten und offene Tickets; danach zeigt die Vorzeige-Seite den Aztec-Code, auch
+  offline. Auf der Vorzeige-Seite geht es auch sofort („Ticket aus dem DB-Konto holen“), dazu
+  ein Link direkt zur Buchung auf bahn.de.
 - **Offline auf dem Handy (Home-Bildschirm):** Als Web-App auf dem Home-Bildschirm
   gespeichert, legt die App bei Netz die Fahrten der nächsten zwei Monate und alle offenen
   Tickets auf dem Gerät ab – Fahrtseite mit Verbindung und Gleisen, Vorzeige-Seite mit

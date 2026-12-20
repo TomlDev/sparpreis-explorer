@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileText } from "lucide-react";
 import { CopyCode } from "@/components/CopyCode";
 import { Spinner } from "@/components/ui";
 import type { AttachmentRow, TripEventRow, TripRow } from "@/db/schema";
@@ -30,16 +30,42 @@ export default function ShowTicket() {
   // the BahnCard valid today – shown at a check together with the ticket
   const [card, setCard] = React.useState<CardInfo | null>(null);
   const [show, setShow] = React.useState<"ticket" | "bahncard">("ticket");
+  // no PDF yet: fetch it from the DB account (when one is set up)
+  const [dbAccount, setDbAccount] = React.useState(false);
+  const [fetching, setFetching] = React.useState(false);
+  const [fetchMsg, setFetchMsg] = React.useState<string | null>(null);
+  const load = React.useCallback(
+    () =>
+      fetch(`/api/trips/${id}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => setT(d.trip))
+        .catch(() => setErr("Fahrt nicht gefunden")),
+    [id],
+  );
+  async function fetchTicket() {
+    setFetching(true);
+    setFetchMsg(null);
+    try {
+      const r = await fetch(`/api/trips/${id}/dbticket`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) await load();
+      else setFetchMsg(d.message ?? "Ticket konnte nicht geholt werden.");
+    } catch {
+      setFetchMsg("Keine Verbindung.");
+    }
+    setFetching(false);
+  }
   React.useEffect(() => {
-    fetch(`/api/trips/${id}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) => setT(d.trip))
-      .catch(() => setErr("Fahrt nicht gefunden"));
+    load();
+    fetch("/api/dbaccount")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setDbAccount(!!d?.user && !!d?.hasPassword))
+      .catch(() => {});
     fetch("/api/account")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setCard(d?.activeBahnCard ?? null))
       .catch(() => {});
-  }, [id]);
+  }, [id, load]);
   // keep the screen on while it is shown (where the browser allows it)
   React.useEffect(() => {
     let lock: WakeLock | null = null;
@@ -132,10 +158,39 @@ export default function ShowTicket() {
             className="aspect-square w-[min(86vw,22rem)] bg-white p-3 [image-rendering:pixelated]"
           />
         ) : (
-          <div className="w-full rounded-xl border border-neutral-300 p-4 text-sm">
-            {pdf ? "Im Ticket-PDF ist kein Barcode zu finden." : "Zu dieser Fahrt ist kein Ticket-PDF gespeichert."} In DB Navigator unter „Meine
-            Reisen“ nach der Auftragsnummer suchen{t.orderNumber ? ":" : "."}
-            {t.orderNumber && <CopyCode code={t.orderNumber} className="mt-1 flex text-base" />}
+          <div className="w-full space-y-3 rounded-xl border border-neutral-300 p-4 text-sm">
+            <p>{pdf ? "Im Ticket-PDF ist kein Barcode zu finden." : "Zu dieser Fahrt ist kein Ticket-PDF gespeichert."}</p>
+            {!pdf && t.orderNumber && dbAccount && (
+              <div>
+                <button
+                  type="button"
+                  disabled={fetching}
+                  onClick={fetchTicket}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 font-semibold text-white disabled:opacity-60"
+                >
+                  {fetching ? <Spinner /> : <Download className="h-4 w-4" />}
+                  {fetching ? "Holt das Ticket bei der DB …" : "Ticket aus dem DB-Konto holen"}
+                </button>
+                {fetching && <p className="mt-1 text-xs text-neutral-600">Dauert bis zu einer Minute (Anmeldung bei bahn.de).</p>}
+                {fetchMsg && <p className="mt-1 text-xs text-red-700">{fetchMsg}</p>}
+              </div>
+            )}
+            {t.orderNumber && (
+              <>
+                <a
+                  href={`https://www.bahn.de/buchung/reise?auftragsnummer=${encodeURIComponent(t.orderNumber)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-blue-700 underline"
+                >
+                  <ExternalLink className="h-4 w-4" /> Buchung auf bahn.de öffnen
+                </a>
+                <p className="text-neutral-700">
+                  Oder in DB Navigator unter „Meine Reisen“ nach der Auftragsnummer suchen:
+                  <CopyCode code={t.orderNumber} className="mt-1 flex text-base" />
+                </p>
+              </>
+            )}
           </div>
         )}
 

@@ -624,6 +624,8 @@ export interface TicketInfo {
   scheduleChange?: { notifiedAt: string; zugbindungLifted: boolean; text: string; details?: string[] } | null;
   /** Round trip: price of THIS direction (DB lists Hin-/Rückfahrt separately in the account). */
   directionPrice?: number | null;
+  /** Last try to fetch the ticket PDF from the DB account without result (retried after a week). */
+  dbPdfTriedAt?: string | null;
 }
 
 export const trips = sqliteTable(

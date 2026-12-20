@@ -140,6 +140,8 @@ export interface DbSession {
   api: (method: "GET" | "POST" | "PUT", path: string, body?: string, headers?: Record<string, string>) => Promise<{ status: number; text: string }>;
   /** Past bookings, newest first (pages of 10). */
   pastOrders: (startIndex: number) => Promise<DbOrderList>;
+  /** Like api, for a file (e.g. the ticket PDF). */
+  apiBytes: (method: "GET" | "POST", path: string, body?: string, headers?: Record<string, string>) => Promise<{ status: number; type: string; bytes: Buffer }>;
 }
 
 /** Run `fn` with a logged-in bahn.de page (serialized: one browser at a time). */
@@ -210,6 +212,19 @@ async function session<T>(fn: (s: DbSession) => Promise<T>): Promise<T> {
         },
         { method, p, body, headers, auth },
       );
+    const apiBytes: DbSession["apiBytes"] = async (method, p, body, headers = {}) => {
+      const r = await page.evaluate(
+        async ({ method, p, body, headers, auth }) => {
+          const r = await fetch(p, { method, credentials: "include", headers: { ...headers, ...(auth ? { Authorization: auth } : {}) }, body });
+          const buf = new Uint8Array(await r.arrayBuffer());
+          let bin = "";
+          for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          return { status: r.status, type: r.headers.get("content-type") ?? "", b64: btoa(bin) };
+        },
+        { method, p, body, headers, auth },
+      );
+      return { status: r.status, type: r.type, bytes: Buffer.from(r.b64, "base64") };
+    };
     const getJson = async <J>(p: string): Promise<J> => {
       const res = await api("GET", p);
       if (res.status !== 200) throw new Error(`${p.split("?")[0]}: HTTP ${res.status}`);
@@ -221,7 +236,7 @@ async function session<T>(fn: (s: DbSession) => Promise<T>): Promise<T> {
           `&letzterGeltungszeitpunktVor=${encodeURIComponent(new Date().toISOString())}` +
           (profileId ? `&kundenprofilId=${encodeURIComponent(profileId)}` : ""),
       );
-    return await fn({ page, orders, getJson, api, pastOrders });
+    return await fn({ page, orders, getJson, api, pastOrders, apiBytes });
   } finally {
     await ctx?.close().catch(() => {});
   }
