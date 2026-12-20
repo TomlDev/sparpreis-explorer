@@ -15,7 +15,7 @@ import {
   savePoints,
   updateBahnCard,
 } from "@/lib/trips/loyalty";
-import { claimBriefs, createTrip, getTrip, listTrips, openTickets, recordClaimContact, saveClaim, tripIdsByOrder, updateTrip } from "@/lib/trips/repo";
+import { claimBriefs, createTrip, getTrip, listTrips, openTickets, recordClaimContact, unsureTickets, saveClaim, tripIdsByOrder, updateTrip } from "@/lib/trips/repo";
 import { addVoucher, deleteVoucher, getVouchers, inOneYear, updateVoucher } from "@/lib/trips/serviceMail";
 
 beforeAll(() => ensureReady());
@@ -163,6 +163,28 @@ describe("BahnCard, BahnBonus, Aktionen", () => {
     expect(ids).not.toContain(future);
     expect(getTrip(spare)!.events.at(-1)?.text).toMatch(/Ticket offen/);
     expect(reminders().some((r) => r.id === `lifted-${spare}`)).toBe(true);
+  });
+
+  it("fragt bei vorbei + Zugbindung aufgehoben, aber ohne Angabe, ob gefahren", () => {
+    const day = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+    const mk = (order: string, plan: "take" | "skip" | null, lifted: boolean, d = day) => {
+      const t = createTrip({
+        orderNumber: order,
+        legs: [{ fromName: "Bochum Hbf", toName: "Triberg", plannedDeparture: `${d}T05:00:00.000Z`, plannedArrival: `${d}T11:00:00.000Z` }],
+      });
+      updateTrip(t.id, { plan, dbStatus: lifted ? { status: "FAHRBAR", zugbindung: "AUFGEHOBEN" } : null } as never);
+      return t.id;
+    };
+    const open = mk("300000000025", null, true);
+    const taken = mk("300000000026", "take", true);
+    const bound = mk("300000000027", null, false);
+    const old = mk("300000000028", null, true, "2020-03-02"); // a year over – no use asking
+    const ids = unsureTickets().map((t) => t.id);
+    expect(ids).toEqual(expect.arrayContaining([open, taken]));
+    expect(ids).not.toContain(bound);
+    expect(ids).not.toContain(old);
+    // not opened by itself
+    expect(openTickets().map((t) => t.id)).not.toContain(open);
   });
 
   it("verknüpft Antrag, Hin-/Rückfahrt und Auftragsnummer mit der Fahrt", () => {

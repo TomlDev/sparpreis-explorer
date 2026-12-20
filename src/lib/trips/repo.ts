@@ -3,6 +3,7 @@ import path from "node:path";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, ne } from "drizzle-orm";
 import { db } from "@/db/client";
 import { carryRealtime } from "./realtime";
+import { liftedUsableUntil } from "./rules";
 import {
   attachments,
   claims,
@@ -176,18 +177,36 @@ export function listTrips(from: string, to: string): (TripRow & { claim: ClaimBr
  * a year (liftedUsableUntil), so it shows up in "Offene Tickets" with a reminder.
  * Taken later the same day after all → "Damit gefahren …" in the trip, as for any open ticket.
  */
+const zugbindungLifted = (t: TripRow) => !!t.ticket?.scheduleChange?.zugbindungLifted || t.dbStatus?.zugbindung === "AUFGEHOBEN";
+
 export function openSkippedTickets(now = new Date()): number {
   const due = db
     .select()
     .from(trips)
     .where(and(eq(trips.status, "planned"), eq(trips.plan, "skip"), lt(trips.plannedDeparture, now.toISOString())))
     .all()
-    .filter((t) => t.ticket?.scheduleChange?.zugbindungLifted || t.dbStatus?.zugbindung === "AUFGEHOBEN");
+    .filter(zugbindungLifted);
   for (const t of due) {
     updateTrip(t.id, { status: "lifted" });
     addEvent(t.id, { type: "note", text: "Nicht gefahren, Zugbindung war aufgehoben → Ticket offen (bis zu einem Jahr nutzbar).", legIndex: null });
   }
   return due.length;
+}
+
+/**
+ * Over, Zugbindung lifted, but nobody said whether it was travelled (no "Nehme ich nicht",
+ * no outcome): might be an open ticket – asked in "Offene Tickets" instead of guessed.
+ * Only while such a ticket would still be usable.
+ */
+export function unsureTickets(now = new Date()): TripRow[] {
+  const today = formatInTimeZone(now, TZ, "yyyy-MM-dd");
+  return db
+    .select()
+    .from(trips)
+    .where(and(eq(trips.status, "planned"), lt(trips.plannedArrival, now.toISOString())))
+    .orderBy(asc(trips.date), asc(trips.plannedDeparture))
+    .all()
+    .filter((t) => t.plan !== "skip" && zugbindungLifted(t) && liftedUsableUntil(t.date) >= today);
 }
 
 /** Trips not travelled whose ticket is still open (Zugbindung lifted), any date. */

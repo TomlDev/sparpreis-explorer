@@ -604,19 +604,30 @@ function ClaimsSummary() {
 /** Tickets not used yet (Zugbindung lifted): usable up to a year after their travel day – any month. */
 function OpenTickets() {
   const [list, setList] = React.useState<TripRow[] | null>(null);
+  // over, Zugbindung lifted, not said whether travelled → asked here
+  const [unsure, setUnsure] = React.useState<TripRow[]>([]);
   const { open, toggle } = useStoredOpen("openTickets", true);
-  React.useEffect(() => {
+  const load = React.useCallback(() => {
     fetch("/api/trips?status=lifted")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setList(d?.trips ?? []))
+      .then((d) => {
+        setList(d?.trips ?? []);
+        setUnsure(d?.unsure ?? []);
+      })
       .catch(() => {});
   }, []);
-  if (!list?.length) return null;
+  React.useEffect(load, [load]);
+  async function decide(id: string, travelled: boolean) {
+    const body = travelled ? { status: "done" } : { status: "lifted", plan: "skip" };
+    await fetch(`/api/trips/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+    load();
+  }
+  if (!list?.length && !unsure.length) return null;
   const t = todayStr();
   const days = (d: string) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${t}T12:00:00Z`)) / 86_400_000);
   // a round trip's price is for both directions – this ticket is one of them
   const worth = (x: TripRow) => x.ticket?.directionPrice ?? (x.price != null ? (x.roundTrip ? x.price / 2 : x.price) : null);
-  const rows = list.map((x) => ({ x, until: liftedUsableUntil(x.date) })).sort((a, b) => a.until.localeCompare(b.until));
+  const rows = (list ?? []).map((x) => ({ x, until: liftedUsableUntil(x.date) })).sort((a, b) => a.until.localeCompare(b.until));
   const valid = rows.filter((r) => r.until >= t);
   const expired = rows.filter((r) => r.until < t);
   const sum = valid.reduce((n, r) => n + (worth(r.x) ?? 0), 0);
@@ -661,12 +672,40 @@ function OpenTickets() {
             <b>{formatEuro(sum)}</b> in {valid.length} {valid.length === 1 ? "Ticket" : "Tickets"}
           </span>
         ) : (
-          <span className="text-muted-foreground">keine mehr nutzbar</span>
+          <span className="text-muted-foreground">{list?.length ? "keine mehr nutzbar" : "keine"}</span>
         )}
+        {unsure.length > 0 && <span className="font-semibold text-warning">{unsure.length} zu klären</span>}
         <Chevron open={open} className="ml-auto self-center" />
       </button>
       {open && (
         <div className="mt-2 text-sm">
+          {unsure.length > 0 && (
+            <div className="mb-2 rounded-lg border border-warning/50 bg-warning/5 p-2">
+              <p className="text-xs font-semibold">Gefahren oder noch offen? Zugbindung war aufgehoben:</p>
+              <div className="divide-y divide-border">
+                {unsure.map((x) => (
+                  <div key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                    <Link href={`/reisen/${x.id}`} className="min-w-0 flex-1 hover:underline">
+                      {place(x.ticket?.from, x.originName)} → {place(x.ticket?.to, x.destName)}
+                      <span className="block text-xs text-muted-foreground">
+                        Fahrt vom {deDate(x.date)}
+                        {worth(x) != null ? ` · ${formatEuro(worth(x)!)}` : ""}
+                        {x.orderNumber ? ` · Auftrag ${x.orderNumber}` : ""}
+                      </span>
+                    </Link>
+                    <span className="flex shrink-0 gap-2">
+                      <Button size="sm" onClick={() => decide(x.id, false)}>
+                        Nicht gefahren
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => decide(x.id, true)}>
+                        Gefahren
+                      </Button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="divide-y divide-border">{valid.map(row)}</div>
           <p className="mt-2 text-xs text-muted-foreground">
             Zugbindung aufgehoben, noch nicht gefahren: laut DB bis ein Jahr nach dem Reisetag nutzbar, auf der Strecke des Tickets mit

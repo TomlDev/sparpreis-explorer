@@ -238,6 +238,9 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   nicht“ und hat die DB die Zugbindung aufgehoben (Änderungsmail oder DB-Konto), führt die
   App sie ab der geplanten Abfahrt automatisch als „Ticket offen“ – mit Ablaufdatum und
   Erinnerung. Fährst du doch noch am selben Tag damit: in der Fahrt „Damit gefahren …“.
+- **Gefahren oder noch offen?** Ist eine Fahrt vorbei, hatte die DB die Zugbindung aufgehoben
+  und steht weder „Nehme ich nicht“ noch ein Ergebnis daran, fragt die Karte „Offene Tickets“
+  nach („N zu klären“): „Nicht gefahren“ macht daraus ein offenes Ticket, „Gefahren“ hakt sie ab.
 - **Mit dem Ticket später gefahren:** Ab 20 min angekündigter Verspätung darfst du laut DB
   auch an einem anderen Tag fahren (bis zu einem Jahr später). Die gebuchte Fahrt wird dann
   mit der tatsächlich gemachten verknüpft; Entschädigung gibt es pro Ticket nur einmal, für
