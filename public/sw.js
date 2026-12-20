@@ -128,6 +128,14 @@ function networkFirst(e, cacheName, key, wait, page) {
       return !!hit;
     };
     const timer = setTimeout(fallback, wait);
+    // a page never hangs on a dead connection: after 20 s without answer or copy, say so
+    if (page)
+      setTimeout(() => {
+        if (!done) {
+          done = true;
+          resolve(offlinePage());
+        }
+      }, 20_000);
     net.then(
       (res) => {
         clearTimeout(timer);
@@ -201,6 +209,12 @@ let lastWarm = 0;
 self.addEventListener("message", (e) => {
   const m = e.data || {};
   if (m.type === "clear") e.waitUntil(clearAll());
+  // the server runs a newer build: saved pages point to app code that is gone – drop them
+  // (warmed again with the new build right after)
+  else if (m.type === "newBuild") {
+    lastWarm = 0;
+    e.waitUntil(caches.delete(PAGES));
+  }
   else if (m.type === "warm" && Date.now() - lastWarm > 10 * 60_000) {
     lastWarm = Date.now();
     e.waitUntil(warm().catch(() => {}));

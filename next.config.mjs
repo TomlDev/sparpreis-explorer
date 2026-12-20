@@ -31,9 +31,16 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+// One id per build: the page knows which build it came from and reloads when the server
+// runs a newer one (home-screen app on the iPhone resumed after a deploy – see PwaClient);
+// Next itself uses it to load a page anew instead of mixing old and new code.
+const BUILD_ID = process.env.BUILD_ID || Date.now().toString(36);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  deploymentId: BUILD_ID,
+  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   poweredByHeader: false,
   // better-sqlite3 and db-vendo-client are server-only native/CJS deps.
   serverExternalPackages: ["better-sqlite3", "db-vendo-client", "mailparser", "unpdf", "imapflow", "mailauth", "playwright", "playwright-core"],

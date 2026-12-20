@@ -286,6 +286,8 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   nicht binnen ein paar Sekunden, ebenso. Ist das Netz zurück: „Aktualisieren“ – oder oben
   herunterziehen, das lädt die Seite in der Home-Bildschirm-App neu. Suchen, Live-Daten und
   Änderungen brauchen weiter Netz. Beim Abmelden wird alles Gespeicherte gelöscht.
+  Nach einem Update lädt sich die App beim Zurückholen in den Vordergrund einmal selbst neu
+  (statt mit altem Stand schwarz zu bleiben); stürzt sie doch ab, kommt „Neu laden“.
 - **Servicecenter anrufen:** Bei jedem Antrag steht die Nummer des Servicecenters
   Fahrgastrechte (030 586020920, antippen zum Anrufen) samt Fallnummer zum Bereithalten.
 - **Formular per E-Mail:** Das ausgefüllte, unterschriebene Formular erscheint nach dem Erstellen

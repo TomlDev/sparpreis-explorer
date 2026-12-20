@@ -41,6 +41,40 @@ export function PwaClient() {
     };
   }, []);
 
+  // A newer build on the server (the home-screen app resumed after a deploy, or a saved
+  // page from before it): reload once – old code mixed with the new server shows a black page.
+  React.useEffect(() => {
+    const mine = process.env.NEXT_PUBLIC_BUILD_ID;
+    if (!mine) return;
+    const check = () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      fetch("/api/version", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const now = d?.build as string | undefined;
+          if (!now || now === mine) return;
+          let done: string | null = null;
+          try {
+            done = sessionStorage.getItem("bf-build-reload");
+            sessionStorage.setItem("bf-build-reload", now);
+          } catch {
+            /* private mode */
+          }
+          if (done === now) return; // already tried for this build
+          dropOldPages().finally(() => window.location.reload());
+        })
+        .catch(() => {});
+    };
+    const t = setTimeout(check, 1500);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, []);
+
   React.useEffect(() => {
     const set = () => setOffline(!navigator.onLine);
     set();
@@ -145,6 +179,16 @@ export async function clearOfflineData(): Promise<void> {
   try {
     navigator.serviceWorker?.controller?.postMessage({ type: "clear" });
     if ("caches" in window) for (const k of await caches.keys()) if (!k.startsWith("static-")) await caches.delete(k);
+  } catch {
+    /* nothing saved */
+  }
+}
+
+/** Saved pages of an older build point to app code that is gone – drop them before reloading. */
+export async function dropOldPages(): Promise<void> {
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: "newBuild" });
+    if ("caches" in window) await caches.delete("pages-v1");
   } catch {
     /* nothing saved */
   }
