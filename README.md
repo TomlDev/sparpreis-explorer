@@ -273,6 +273,14 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
   hat. Ein Tipp auf **BahnCard** zeigt die BahnCard: einmal unter „BahnCard & BahnBonus“
   einen Screenshot des Codes aus DB Navigator hinterlegen – er wird automatisch auf den Code
   zugeschnitten (Statusleiste, Name und Kartennummer fallen weg).
+- **Offline auf dem Handy (Home-Bildschirm):** Als Web-App auf dem Home-Bildschirm
+  gespeichert, legt die App bei Netz die Fahrten der nächsten zwei Monate und alle offenen
+  Tickets auf dem Gerät ab – Fahrtseite mit Verbindung und Gleisen, Vorzeige-Seite mit
+  Aztec-Code, Ticket-PDF und BahnCard-Code, dazu die Reisen-Übersicht. Ohne Netz (Funkloch,
+  Flugmodus) zeigt sie diesen Stand, unten steht „Offline · Stand 14:05“; antwortet der Server
+  nicht binnen ein paar Sekunden, ebenso. Ist das Netz zurück: „Aktualisieren“ – oder oben
+  herunterziehen, das lädt die Seite in der Home-Bildschirm-App neu. Suchen, Live-Daten und
+  Änderungen brauchen weiter Netz. Beim Abmelden wird alles Gespeicherte gelöscht.
 - **Servicecenter anrufen:** Bei jedem Antrag steht die Nummer des Servicecenters
   Fahrgastrechte (030 586020920, antippen zum Anrufen) samt Fallnummer zum Bereithalten.
 - **Formular per E-Mail:** Das ausgefüllte, unterschriebene Formular erscheint nach dem Erstellen

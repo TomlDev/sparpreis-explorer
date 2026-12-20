@@ -7,11 +7,13 @@ import { CalendarDays, LogOut, Search, Settings, TrainFront } from "lucide-react
 import { Button, buttonClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { TodayBanner } from "@/components/trips/TodayBanner";
+import { clearOfflineData } from "@/components/PwaClient";
 
 export function AppHeader({ center }: { center?: ReactNode }) {
   const router = useRouter();
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    await clearOfflineData();
     router.push("/login");
     router.refresh();
   }
