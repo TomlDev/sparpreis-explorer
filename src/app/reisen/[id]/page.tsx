@@ -137,10 +137,18 @@ export default function TripPage() {
   const [whSaved, setWhSaved] = React.useState(false);
   // "Damit gefahren …" / "Erstattung" in the open-ticket box opens "Was ist passiert?" with that choice
   const [whPreset, setWhPreset] = React.useState<string | null>(null);
-  const flash = (m: string, ok = true) => {
+  const flash = (m: string, ok = true, ms = 4000) => {
     setMsg({ text: m, ok });
-    setTimeout(() => setMsg(null), 4000);
+    setTimeout(() => setMsg(null), ms);
   };
+  // arrived from "Mit dem Ticket später gefahren" on the booked trip
+  React.useEffect(() => {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("ersatz")) return;
+    flash("Ersatzfahrt angelegt – hier eintragen, wie sie gelaufen ist (die gebuchte Fahrt ist erledigt).", true, 8000);
+    u.searchParams.delete("ersatz");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+  }, []);
   async function patch(body: Record<string, unknown>): Promise<boolean> {
     try {
       const res = await fetch(`/api/trips/${id}`, {
@@ -464,9 +472,10 @@ export default function TripPage() {
             preset={whPreset}
             saved={whSaved}
             shots={screenshots.length}
-            onMoved={(m) => {
-              flash(m);
-              load();
+            onMoved={(replacement) => {
+              // the journey actually made is its own trip: go there to say how it went
+              if (replacement) router.push(`/reisen/${replacement}?ersatz=1`);
+              else load();
             }}
             onSave={async (b) => {
               const ok = await patch(b);
@@ -1113,7 +1122,8 @@ function WhatHappened({
   preset?: string | null;
   saved: boolean;
   onSave: (b: Record<string, unknown>) => Promise<boolean>;
-  onMoved: (msg: string) => void;
+  /** the replacement trip's id (null: moved, but it isn't known) */
+  onMoved: (replacement: string | null) => void;
   /** screenshots / evidence uploaded for the trip */
   shots: number;
 }) {
@@ -1268,7 +1278,7 @@ function WhatHappened({
               <label className="flex items-start gap-2">
                 <input type="radio" className="mt-1" checked={moveTarget === ""} onChange={() => setMoveTarget("")} />
                 <span>
-                  Mit denselben Zügen ({formatTime(t.plannedDeparture)} ab {t.originName}) – als neue Fahrt anlegen
+                  Mit denselben Zügen ({formatTime(t.plannedDeparture)} ab {t.originName})
                 </span>
               </label>
               {dayTrips.map((x) => (
@@ -1281,6 +1291,9 @@ function WhatHappened({
               ))}
               <p className="text-xs text-muted-foreground">
                 Andere Verbindung? Erst in der Suche bei der Verbindung „Gebucht“ tippen, dann taucht sie hier zur Auswahl auf.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Nach dem Speichern geht es zur Ersatzfahrt – dort trägst du ein, wie sie gelaufen ist (pünktlich, verspätet …).
               </p>
             </div>
           </div>
@@ -1320,8 +1333,9 @@ function WhatHappened({
               headers: { "Content-Type": "application/json" },
               body: body ? JSON.stringify(body) : undefined,
             }).catch(() => null);
-            if (!res?.ok) setErr((await res?.json().catch(() => ({})))?.error ?? "Keine Verbindung");
-            return !!res?.ok;
+            const d = await res?.json().catch(() => ({}));
+            if (!res?.ok) setErr(d?.error ?? "Keine Verbindung");
+            return res?.ok ? ((d?.trip?.id as string | undefined) ?? "") : false;
           };
           // Leaving "moved": unlink (and remove the copied replacement) first.
           if (t.status === "moved" && status !== "moved") {
@@ -1329,7 +1343,7 @@ function WhatHappened({
               setBusy(false);
               return;
             }
-            if (!(await move("DELETE"))) return setBusy(false);
+            if ((await move("DELETE")) === false) return setBusy(false);
           }
           const ok = await onSave({
             ...(status === "moved" ? {} : { status }),
@@ -1339,8 +1353,10 @@ function WhatHappened({
             expectedDelayMin: needsExpected && expected ? Number(expected) : null,
             notes: notes.trim() || null,
           });
-          if (ok && status === "moved" && t.status !== "moved" && (await move("POST", { date: moveDate, targetId: moveTarget || null })))
-            onMoved("Ersatzfahrt eingetragen");
+          if (ok && status === "moved" && t.status !== "moved") {
+            const replacement = await move("POST", { date: moveDate, targetId: moveTarget || null });
+            if (replacement !== false) onMoved(replacement || null);
+          }
           setBusy(false);
         }}
       >

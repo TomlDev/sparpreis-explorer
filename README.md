@@ -244,7 +244,8 @@ Gebucht ist ein günstiges Ticket mit hoher Flex-Chance, jetzt zählt der Tag se
 - **Mit dem Ticket später gefahren:** Ab 20 min angekündigter Verspätung darfst du laut DB
   auch an einem anderen Tag fahren (bis zu einem Jahr später). Die gebuchte Fahrt wird dann
   mit der tatsächlich gemachten verknüpft; Entschädigung gibt es pro Ticket nur einmal, für
-  die Verspätung der Ersatzfahrt.
+  die Verspätung der Ersatzfahrt. Nach dem Speichern springt die App direkt in die Ersatzfahrt –
+  dort trägst du ein, wie sie gelaufen ist.
 - **Heute-Leiste:** Hast du heute eine Fahrt, zeigt jede Seite oben, in welchem Zug du
   gerade sitzt und wie es weitergeht.
 - **„Kontrolliert“:** speichert Zeit und Standort einer Fahrkartenkontrolle und hält fest,
