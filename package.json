@@ -59,7 +59,8 @@
       "esbuild": "^0.25.12"
     },
     "joi": "^18.3.1",
-    "fast-xml-parser": "5.12.1"
+    "fast-xml-parser": "5.12.1",
+    "domutils": "^4.1.2"
   },
   "allowScripts": {
     "better-sqlite3": true,
